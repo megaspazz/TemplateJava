@@ -120,14 +120,14 @@ public class Graphs {
 	 */
 	public static class EulerianPath {
 		public static int[] getNodeOrder(Graph g) {
-			ArrayDeque<Node> toProcess = new ArrayDeque<>();
-
 			final int N = g.nodes.length;
-			int[] indegRem = new int[g.nodes.length];
+			final int M = g.numEdges;
+
+			int[] indeg = new int[N];
 			int[] selfLoops = new int[N];
 			for (Node u : g.nodes) {
 				for (Edge e : u.edges) {
-					++indegRem[e.dest.id];
+					++indeg[e.dest.id];
 					if (e.dest.id == u.id) {
 						++selfLoops[u.id];
 					}
@@ -136,7 +136,7 @@ public class Graphs {
 
 			Node start = null;
 			for (Node u : g.nodes) {
-				if (u.edges.size() > indegRem[u.id]) {
+				if (u.edges.size() > indeg[u.id]) {
 					start = u;
 					break;
 				}
@@ -150,45 +150,75 @@ public class Graphs {
 				}
 			}
 			if (start == null) {
-				start = g.nodes[0];
+				for (Node u : g.nodes) {
+					if (!u.edges.isEmpty()) {
+						start = u;
+						break;
+					}
+				}
+			}
+			if (start == null) {
+				return new int[0];
 			}
 
-			int expectedLength = g.numEdges + 1;
+			int[] edgeIdx = new int[N];
+			boolean[] used = new boolean[M];
+			ArrayList<Node> spine = getPath(start, edgeIdx, used);
+			int expectedLength = M + 1;
 			int[] ans = new int[expectedLength];
 			int ansIdx = 0;
-			boolean[] used = new boolean[g.numEdges];
-			toProcess.push(start);
+			ArrayDeque<Node> toProcess = new ArrayDeque<>();
+			for (Node u : spine) {
+				toProcess.addLast(u);
+			}
 			while (!toProcess.isEmpty()) {
-				Node curr = toProcess.peek();
+				Node u = toProcess.removeFirst();
 
-				Edge e = getNextEdge(curr, indegRem, used);
-				if (e == null) {
-					toProcess.poll();
-					ans[ansIdx++] = curr.id;
-					continue;
+				ans[ansIdx++] = u.id;
+
+				ArrayList<Node> augPath = getPath(u, edgeIdx, used);
+				if (augPath.getFirst() != augPath.getLast()) {
+					return null;
 				}
 
-				used[e.id] = true;
-				toProcess.push(e.dest);
+				for (int i = augPath.size() - 1; i > 0; --i) {
+					toProcess.addFirst(augPath.get(i));
+				}
 			}
-
 			if (ansIdx != expectedLength) {
 				return null;
 			}
 			return ans;
 		}
 
-		private static Edge getNextEdge(Node u, int[] indegRem, boolean[] used) {
-			while (indegRem[u.id] > 0) {
-				Edge e = u.edges.get(--indegRem[u.id]);
+		private static ArrayList<Node> getPath(Node u, int[] edgeIdx, boolean[] used) {
+			ArrayList<Node> path = new ArrayList<>();
+			Node curr = u;
+			while (true) {
+				path.add(curr);
+
+				Edge e = getNextEdge(curr, edgeIdx, used);
+				if (e == null) {
+					break;
+				}
+
+				curr = e.dest;
+			}
+			return path;
+		}
+
+		private static Edge getNextEdge(Node u, int[] edgeIdx, boolean[] used) {
+			while (edgeIdx[u.id] < u.edges.size()) {
+				Edge e = u.edges.get(edgeIdx[u.id]++);
 				if (!used[e.id]) {
+					used[e.id] = true;
 					return e;
 				}
 			}
 			return null;
 		}
 
-		public static class Node {
+		private static class Node {
 			public int id;
 			public ArrayList<Edge> edges = new ArrayList<>();
 
@@ -197,15 +227,7 @@ public class Graphs {
 			}
 		}
 
-		public static class Edge {
-			public int id;
-			public Node dest;
-
-			public Edge(int id, Node dest) {
-				this.id = id;
-				this.dest = dest;
-			}
-		}
+		private static record Edge(int id, Node dest) {}
 
 		public static class Graph {
 			private Node[] nodes;
