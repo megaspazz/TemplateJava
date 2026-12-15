@@ -28,10 +28,18 @@ public class MathUtils {
 	 * Requires pre-computing the factorial function and mod-inverse of factorial function.
 	 */
 	public static long C(int n, int k) {
-		if (n < k) {
+		if (n < 0 || k < 0 || n < k) {
 			return 0;
 		}
 		return F[n] * FI[k] % MOD * FI[n - k] % MOD;
+	}
+
+	/**
+	 * Computes the number of ways to put indistinct balls into distinct urns.
+	 * It's basically the same as "stars and bars".
+	 */
+	public static long ballsAndUrns(int balls, int urns) {
+		return C(balls + urns - 1, balls);
 	}
 
 	/**
