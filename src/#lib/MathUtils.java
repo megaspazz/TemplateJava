@@ -432,7 +432,7 @@ public class MathUtils {
 	 * NOTE:  The value of n * d must not exceed the limits of what a 64-bit integer can hold.
 	 * NOTE:  Do not use the private constructor; instead use Fraction.canonical(...).  Otherwise, comparisons won't work! 
 	 */
-	private static class Fraction implements Comparable<Fraction> {
+	public static class Fraction implements Comparable<Fraction> {
 		public long n, d;
 
 		private Fraction(long n, long d) {
@@ -477,7 +477,7 @@ public class MathUtils {
 		public static final Fraction ZERO = new Fraction(0, 1);
 	}
 
-	private static int[] primeDivisorsTo(int n) {
+	public static int[] primeDivisorsTo(int n) {
 		int[] div = new int[n + 1];
 		div[1] = 1;
 		for (int i = 2; i < div.length; i++) {
